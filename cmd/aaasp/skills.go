@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"io"
+	"os"
 
 	"github.com/maco144/aaasp-cli/internal/api"
 	"github.com/maco144/aaasp-cli/internal/output"
@@ -40,20 +42,25 @@ func skillsList(client *api.Client) {
 		return
 	}
 
-	skills, _ := result["skills"].([]any)
+	renderSkillList(os.Stdout, result)
+}
+
+// renderSkillList takes the whole response: the API sends the skills under "data".
+func renderSkillList(w io.Writer, result map[string]any) {
+	skills, _ := result["data"].([]any)
 	if len(skills) == 0 {
-		fmt.Println("No skills found.")
+		fmt.Fprintln(w, "No skills found.")
 		return
 	}
-	fmt.Printf("  %-36s  %-24s  %s\n", "ID", "NAME", "DESCRIPTION")
-	fmt.Printf("  %-36s  %-24s  %s\n", "---", "----", "-----------")
+	fmt.Fprintf(w, "  %-36s  %-24s  %s\n", "ID", "NAME", "DESCRIPTION")
+	fmt.Fprintf(w, "  %-36s  %-24s  %s\n", "---", "----", "-----------")
 	for _, s := range skills {
 		m, _ := s.(map[string]any)
 		desc := str(m["description"])
 		if len(desc) > 50 {
 			desc = desc[:47] + "..."
 		}
-		fmt.Printf("  %-36s  %-24s  %s\n", str(m["id"]), str(m["name"]), desc)
+		fmt.Fprintf(w, "  %-36s  %-24s  %s\n", str(m["id"]), str(m["display_name"]), desc)
 	}
 }
 
@@ -66,10 +73,15 @@ func skillShow(client *api.Client, id string) {
 		output.JSON(result)
 		return
 	}
-	output.KV([][2]string{
-		{"id", str(result["id"])},
-		{"name", str(result["name"])},
-		{"description", str(result["description"])},
-		{"source", str(result["source_url"])},
-	})
+	output.KV(skillRows(result))
+}
+
+// skillRows takes the whole response: the API sends the skill under "data".
+func skillRows(result map[string]any) [][2]string {
+	skill, _ := result["data"].(map[string]any)
+	return [][2]string{
+		{"id", str(skill["id"])},
+		{"name", str(skill["display_name"])},
+		{"description", str(skill["description"])},
+	}
 }
