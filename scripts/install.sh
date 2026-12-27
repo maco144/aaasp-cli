@@ -31,19 +31,28 @@ esac
 VERSION="${AAASP_CLI_VERSION:-}"
 ASSET="aaasp_${OS}_${ARCH}"
 
+# Resolve "latest" to one tag, so the binary and checksums.txt match
 if [ -z "$VERSION" ]; then
-  BASE_URL="https://github.com/$REPO/releases/latest/download"
-else
-  BASE_URL="https://github.com/$REPO/releases/download/v$VERSION"
+  LATEST_URL="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest")"
+  VERSION="${LATEST_URL##*/tag/v}"
+  if [ -z "$VERSION" ] || [ "$VERSION" = "$LATEST_URL" ]; then
+    echo "Could not find the latest release"
+    exit 1
+  fi
 fi
+BASE_URL="https://github.com/$REPO/releases/download/v$VERSION"
 
-echo "Installing aaasp CLI ${VERSION:-latest} ($OS/$ARCH)..."
+echo "Installing aaasp CLI $VERSION ($OS/$ARCH)..."
 
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
+trap 'exit 1' INT TERM HUP
 TMP="$TMP_DIR/$ASSET"
 curl -fsSL "$BASE_URL/$ASSET" -o "$TMP"
-curl -fsSL "$BASE_URL/checksums.txt" -o "$TMP_DIR/checksums.txt"
+if ! curl -fsSL "$BASE_URL/checksums.txt" -o "$TMP_DIR/checksums.txt"; then
+  echo "Could not download checksums.txt for v$VERSION; not installing"
+  exit 1
+fi
 
 # Verify the SHA-256 against the release's checksums.txt
 EXPECTED="$(awk -v f="$ASSET" '$2 == f { print $1 }' "$TMP_DIR/checksums.txt")"

@@ -12,7 +12,7 @@ env:
 before:
   hooks:
     - sh -c 'grep -qx "toolchain {{ .Env.GOTOOLCHAIN }}" go.mod || { echo "go.mod toolchain is not {{ .Env.GOTOOLCHAIN }}" >&2; exit 1; }'
-    - go mod tidy
+    - go mod tidy -diff
 
 builds:
   - id: aaasp
