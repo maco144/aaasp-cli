@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: `aaasp --json` with no command crashed. It now prints the help
+- `--help` and the README list every command, including `deployments show`,
+  `skills show`, `version` and `help`, and `credentials delete <id>`. A test
+  checks the help text against the commands the code handles
+
 ## 0.5.0 (2026-12-27)
 
 - IDs given to `runs`, `deployments`, `skills` and `credentials` commands, and

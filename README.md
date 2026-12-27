@@ -52,13 +52,17 @@ Commands:
 
   credentials list      List stored credentials
   credentials add       Add a credential
-  credentials delete    Delete a credential
+  credentials delete <id>  Delete a credential
 
   skills list            List available skills
+  skills show <id>       Show a skill
 
   mcp serve              Run an MCP server over stdio (dispatch_run, get_run,
                           list_deployments, list_agents) for MCP clients like
                           Claude Desktop or Claude Code
+
+  version                Print the CLI version
+  help                   Show this help
 
 Flags:
   --json                 Output raw JSON
