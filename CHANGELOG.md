@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.2 (2026-12-26)
 
 - Fixed: `skills list` always said `No skills found.`, and `skills show`
   printed empty fields. Both now read the fields the API sends. The `source`
