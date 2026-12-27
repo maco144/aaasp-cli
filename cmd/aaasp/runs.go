@@ -118,7 +118,19 @@ func runInProgress(status string) bool {
 	return false
 }
 
-// waitForRun polls GET /runs/{id} until the run leaves an in-progress status
+// runEnded reports whether the run has ended. A failed run that the server
+// will retry (will_retry true) has not ended. Servers that send no
+// will_retry treat failed as the end.
+func runEnded(run map[string]any) bool {
+	status := str(run["status"])
+	if status == "failed" {
+		retry, _ := run["will_retry"].(bool)
+		return !retry
+	}
+	return !runInProgress(status)
+}
+
+// waitForRun polls GET /runs/{id} until the run has ended (see runEnded)
 // or maxWait passes. Every error names the run and how to check it later.
 func waitForRun(client *api.Client, id string, interval, maxWait time.Duration) (map[string]any, error) {
 	run, err := pollRun(client, id, interval, maxWait)
@@ -144,7 +156,7 @@ func pollRun(client *api.Client, id string, interval, maxWait time.Duration) (ma
 			continue
 		}
 		failures = 0
-		if !runInProgress(str(run["status"])) {
+		if runEnded(run) {
 			return run, nil
 		}
 		if time.Now().Add(interval).After(deadline) {

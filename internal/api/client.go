@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -37,7 +38,39 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("API error %d: %s", e.Status, e.Message)
 }
 
+// newAPIError reads an error response. It shows "error" and "message" when
+// the body has them, else the body as text, else the HTTP status text.
+func newAPIError(status int, body []byte) *APIError {
+	var errBody struct {
+		Error   string `json:"error"`
+		Message string `json:"message"`
+	}
+	_ = json.Unmarshal(body, &errBody)
+	var msg string
+	switch {
+	// Some errors pair a machine code with a tenant-facing explanation
+	// (e.g. {"error":"not_runnable","message":"..."}); show both.
+	case errBody.Error != "" && errBody.Message != "":
+		msg = errBody.Error + ": " + errBody.Message
+	case errBody.Error != "":
+		msg = errBody.Error
+	case errBody.Message != "":
+		msg = errBody.Message
+	default:
+		msg = strings.TrimSpace(string(body))
+	}
+	if msg == "" {
+		msg = http.StatusText(status)
+	}
+	return &APIError{Status: status, Message: msg}
+}
+
 func (c *Client) do(method, path string, body any, out any) error {
+	return c.send(method, path, body, out, true)
+}
+
+// send makes one API request; auth adds the API key.
+func (c *Client) send(method, path string, body any, out any, auth bool) error {
 	var bodyReader io.Reader
 	if body != nil {
 		data, err := json.Marshal(body)
@@ -51,7 +84,9 @@ func (c *Client) do(method, path string, body any, out any) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	if auth {
+		req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -69,22 +104,7 @@ func (c *Client) do(method, path string, body any, out any) error {
 	}
 
 	if resp.StatusCode >= 400 {
-		var errBody struct {
-			Error   string `json:"error"`
-			Message string `json:"message"`
-			Errors  any    `json:"errors"`
-		}
-		_ = json.Unmarshal(respData, &errBody)
-		msg := errBody.Error
-		if msg == "" {
-			msg = string(respData)
-		}
-		// Some errors pair a machine code with a tenant-facing explanation
-		// (e.g. {"error":"not_runnable","message":"..."}); show both.
-		if errBody.Message != "" {
-			msg = msg + ": " + errBody.Message
-		}
-		return &APIError{Status: resp.StatusCode, Message: msg}
+		return newAPIError(resp.StatusCode, respData)
 	}
 
 	if out != nil && len(respData) > 0 {
@@ -107,37 +127,9 @@ func (c *Client) Delete(path string) error {
 
 // Register is unauthenticated — hits /v1/register directly
 func (c *Client) Register(email, password string) (map[string]any, error) {
-	data, err := json.Marshal(map[string]string{"email": email, "password": password})
-	if err != nil {
-		return nil, err
-	}
-	req, err := http.NewRequest("POST", c.baseURL+"/v1/register", bytes.NewReader(data))
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	respData, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode >= 400 {
-		var errBody struct {
-			Error string `json:"error"`
-		}
-		_ = json.Unmarshal(respData, &errBody)
-		return nil, &APIError{Status: resp.StatusCode, Message: errBody.Error}
-	}
-
 	var out map[string]any
-	if err := json.Unmarshal(respData, &out); err != nil {
+	body := map[string]string{"email": email, "password": password}
+	if err := c.send("POST", "/register", body, &out, false); err != nil {
 		return nil, err
 	}
 	return out, nil

@@ -2,10 +2,28 @@
 
 ## Unreleased
 
+- `register` now shows the server's error text when the error is not JSON
+  (it showed an empty message). An error with only a `message` field shows
+  that message once, and an empty error body shows the HTTP status text
+- `mcp serve` answers a line that is not JSON with `"id": null`, as JSON-RPC
+  requires
+- Tests for every command's request, the MCP stdio loop and config precedence
+- Release builds are reproducible: built with `CGO_ENABLED=0`, `-trimpath`,
+  the commit time as file time, and Go pinned to the `toolchain` in `go.mod`.
+  Linux binaries are statically linked
+- `scripts/install.sh` checks the download's SHA-256 against the release's
+  `checksums.txt` and stops without installing on a mismatch
 - Fixed: `aaasp --json` with no command crashed. It now prints the help
 - `--help` and the README list every command, including `deployments show`,
   `skills show`, `version` and `help`, and `credentials delete <id>`. A test
   checks the help text against the commands the code handles
+
+## 0.5.1 (2026-12-27)
+
+- `runs create --sync` keeps waiting while a failed run has `will_retry`
+  true, and stops when the run is completed, cancelled, or failed with
+  `will_retry` false. When the server sends no `will_retry`, failed ends the
+  wait as before. The 30 min limit covers the retries
 
 ## 0.5.0 (2026-12-27)
 
