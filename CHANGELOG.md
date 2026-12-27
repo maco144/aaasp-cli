@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- IDs given to `runs`, `deployments`, `skills` and `credentials` commands, and
+  the `run_id` of the MCP `get_run` tool, are now URL-escaped as a single path
+  segment. Empty, `.` and `..` IDs are rejected
 - The base URL must use `https://`; `http://` is accepted only for
   localhost. Applies to `AAASP_BASE_URL` and to `base_url` in the config file
 - Saving the config now sets `~/.aaasp` to 0700 and `config.json` to 0600,
