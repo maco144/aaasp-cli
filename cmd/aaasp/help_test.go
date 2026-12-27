@@ -70,7 +70,11 @@ func dispatched(t *testing.T) (cmds []string, usages []string) {
 			if len(cc.List) == 0 {
 				continue // default
 			}
-			name, _ := strconv.Unquote(cc.List[0].(*ast.BasicLit).Value)
+			lit, ok := cc.List[0].(*ast.BasicLit)
+			if !ok {
+				t.Fatalf("%s: case on %s is not a string literal", fn.Name.Name, tag)
+			}
+			name, _ := strconv.Unquote(lit.Value)
 			out[name] = nil
 			for _, s := range cc.Body {
 				ast.Inspect(s, func(n ast.Node) bool {
@@ -93,9 +97,11 @@ func dispatched(t *testing.T) (cmds []string, usages []string) {
 	for name, called := range top {
 		var subs map[string][]string
 		for _, fn := range called {
-			if d := funcs[fn]; d != nil {
-				subs = cases(d, "sub")
+			d := funcs[fn]
+			if d == nil {
+				t.Fatalf("%q calls %s, which is not in this package", name, fn)
 			}
+			subs = cases(d, "sub")
 		}
 		if len(subs) == 0 {
 			cmds = append(cmds, name)
