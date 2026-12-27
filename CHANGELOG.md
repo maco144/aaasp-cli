@@ -3,7 +3,8 @@
 ## Unreleased
 
 - `register` now shows the server's error text when the error is not JSON
-  (it showed an empty message)
+  (it showed an empty message). An error with only a `message` field shows
+  that message once, and an empty error body shows the HTTP status text
 - `mcp serve` answers a line that is not JSON with `"id": null`, as JSON-RPC
   requires
 - Tests for every command's request, the MCP stdio loop and config precedence

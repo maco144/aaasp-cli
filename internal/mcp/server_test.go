@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -96,8 +97,15 @@ func (s *session) recv() map[string]any {
 func (s *session) close() {
 	s.t.Helper()
 	s.in.Close()
-	if rest, _ := io.ReadAll(s.out); len(rest) > 0 {
-		s.t.Errorf("unexpected output: %s", rest)
+	rest := make(chan []byte, 1)
+	go func() { b, _ := io.ReadAll(s.out); rest <- b }()
+	select {
+	case b := <-rest:
+		if len(b) > 0 {
+			s.t.Errorf("unexpected output: %s", b)
+		}
+	case <-time.After(5 * time.Second):
+		s.t.Fatal("Serve did not stop at the end of input")
 	}
 	if err := <-s.done; err != nil {
 		s.t.Errorf("Serve: %v", err)
@@ -232,14 +240,17 @@ func TestServeToolRequests(t *testing.T) {
 			if isErr {
 				t.Errorf("tool error: %s", text)
 			}
-			got := <-s.calls
+			var got apiCall
+			select {
+			case got = <-s.calls:
+			case <-time.After(5 * time.Second):
+				t.Fatal("the tool sent no API request")
+			}
 			if got.Method != c.want.Method || got.URI != c.want.URI {
 				t.Errorf("sent %s %s, want %s %s", got.Method, got.URI, c.want.Method, c.want.URI)
 			}
-			gb, _ := json.Marshal(got.Body)
-			wb, _ := json.Marshal(c.want.Body)
-			if string(gb) != string(wb) {
-				t.Errorf("body %s, want %s", gb, wb)
+			if !reflect.DeepEqual(got.Body, c.want.Body) {
+				t.Errorf("body %v, want %v", got.Body, c.want.Body)
 			}
 			s.close()
 		})

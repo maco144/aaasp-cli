@@ -34,9 +34,9 @@ func TestJSONAndLineWriteToStdout(t *testing.T) {
 	}
 	stdout := os.Stdout
 	os.Stdout = w
+	t.Cleanup(func() { os.Stdout = stdout })
 	JSON(map[string]any{"a": 1})
 	Line("n=%d", 2)
-	os.Stdout = stdout
 	w.Close()
 	got, _ := io.ReadAll(r)
 	if want := "{\n  \"a\": 1\n}\nn=2\n"; string(got) != want {

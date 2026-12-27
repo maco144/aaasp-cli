@@ -96,3 +96,16 @@ func TestRegisterSendsCredentialsWithoutAuth(t *testing.T) {
 		t.Fatalf("got %v, %v", out, err)
 	}
 }
+
+func TestAPIError_Fallbacks(t *testing.T) {
+	for body, want := range map[string]string{
+		`{"message":"label required"}`: "label required",
+		"bad gateway page\n":           "bad gateway page",
+		"":                             "Service Unavailable",
+	} {
+		err := newAPIError(503, []byte(body))
+		if err.Message != want {
+			t.Errorf("body %q: message %q, want %q", body, err.Message, want)
+		}
+	}
+}

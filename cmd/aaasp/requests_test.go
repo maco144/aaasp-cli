@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"sync"
 	"testing"
 
@@ -19,7 +20,8 @@ type seenRequest struct {
 
 // apiServer answers every request with a finished run, records what it was
 // sent, and points the config at itself through the environment, the way a
-// user would. Commands print to stdout, which is discarded.
+// user would. Commands print to stdout, which is discarded. Stderr is kept:
+// output.Fatal exits the test binary, and its message is the only clue.
 func apiServer(t *testing.T) func() []seenRequest {
 	t.Helper()
 	var mu sync.Mutex
@@ -39,17 +41,16 @@ func apiServer(t *testing.T) func() []seenRequest {
 	}))
 	t.Cleanup(srv.Close)
 
-	t.Setenv("HOME", t.TempDir())
+	registerHome(t, srv.URL)
 	t.Setenv("AAASP_API_KEY", "test-key")
-	t.Setenv("AAASP_BASE_URL", srv.URL)
 
 	devnull, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	stdout, stderr := os.Stdout, os.Stderr
-	os.Stdout, os.Stderr = devnull, devnull
-	t.Cleanup(func() { os.Stdout, os.Stderr = stdout, stderr; devnull.Close() })
+	stdout := os.Stdout
+	os.Stdout = devnull
+	t.Cleanup(func() { os.Stdout = stdout; devnull.Close() })
 
 	return func() []seenRequest {
 		mu.Lock()
@@ -111,7 +112,7 @@ func TestEveryCommandSendsTheRightRequest(t *testing.T) {
 				if g.Auth != "Bearer test-key" {
 					t.Errorf("request %d: Authorization %q", i, g.Auth)
 				}
-				if !sameJSON(g.Body, w.body) {
+				if !reflect.DeepEqual(g.Body, w.body) {
 					t.Errorf("request %d: body %v, want %v", i, g.Body, w.body)
 				}
 				if w.body != nil && g.ContentType != "application/json" {
@@ -120,13 +121,4 @@ func TestEveryCommandSendsTheRightRequest(t *testing.T) {
 			}
 		})
 	}
-}
-
-func sameJSON(a, b map[string]any) bool {
-	if (a == nil) != (b == nil) {
-		return false
-	}
-	x, _ := json.Marshal(a)
-	y, _ := json.Marshal(b)
-	return string(x) == string(y)
 }
