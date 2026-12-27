@@ -14,23 +14,20 @@ import (
 var version = "dev"
 
 func main() {
-	args := os.Args[1:]
+	// Global flags
+	var args []string
+	for _, a := range os.Args[1:] {
+		if a == "--json" {
+			output.SetJSON(true)
+		} else {
+			args = append(args, a)
+		}
+	}
 
 	if len(args) == 0 {
 		printHelp()
 		os.Exit(0)
 	}
-
-	// Global flags
-	filtered := args[:0]
-	for _, a := range args {
-		if a == "--json" {
-			output.SetJSON(true)
-		} else {
-			filtered = append(filtered, a)
-		}
-	}
-	args = filtered
 
 	cmd := args[0]
 	rest := args[1:]
@@ -73,7 +70,11 @@ func mustLoadConfig() *config.Config {
 }
 
 func printHelp() {
-	fmt.Print(`aaasp — Agent-as-a-Service Platform CLI
+	fmt.Print(helpText)
+}
+
+// helpText lists every command main dispatches; help_test.go checks that.
+const helpText = `aaasp — Agent-as-a-Service Platform CLI
 
 Usage:
   aaasp <command> [subcommand] [flags]
@@ -85,6 +86,7 @@ Commands:
   deployments list             List deployments
   deployments create <agent_def_id>
                                 Create a deployment
+  deployments show <id>        Show a deployment
   deployments delete <id>      Delete a deployment
 
   runs list                    List runs
@@ -95,13 +97,17 @@ Commands:
 
   credentials list             List stored credentials
   credentials add              Add a credential
-  credentials delete           Delete a credential
+  credentials delete <id>      Delete a credential
 
   skills list                  List available skills
+  skills show <id>             Show a skill
 
   mcp serve                    Run an MCP server over stdio (dispatch_run,
                                 get_run, list_deployments, list_agents) for
                                 MCP clients like Claude Desktop or Claude Code
+
+  version                      Print the CLI version
+  help                         Show this help
 
 Flags:
   --json                       Output raw JSON
@@ -109,5 +115,4 @@ Flags:
 Environment:
   AAASP_API_KEY                API key (required for most commands)
   AAASP_BASE_URL               Override API base URL (default: https://aaasp.ai)
-`)
-}
+`

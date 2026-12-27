@@ -13,6 +13,10 @@
   Linux binaries are statically linked
 - `scripts/install.sh` checks the download's SHA-256 against the release's
   `checksums.txt` and stops without installing on a mismatch
+- Fixed: `aaasp --json` with no command crashed. It now prints the help
+- `--help` and the README list every command, including `deployments show`,
+  `skills show`, `version` and `help`, and `credentials delete <id>`. A test
+  checks the help text against the commands the code handles
 
 ## 0.5.1 (2026-12-27)
 
