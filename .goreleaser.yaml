@@ -2,16 +2,27 @@ version: 2
 
 project_name: aaasp
 
+# Reproducible builds: the same tag gives the same checksums on any machine.
+# GOTOOLCHAIN pins the Go release; keep it equal to the toolchain line in go.mod
+# (the first hook stops the release when they differ).
+env:
+  - GOTOOLCHAIN=go1.26.12
+  - CGO_ENABLED=0
+
 before:
   hooks:
-    - go mod tidy
+    - sh -c 'grep -qx "toolchain {{ .Env.GOTOOLCHAIN }}" go.mod || { echo "go.mod toolchain is not {{ .Env.GOTOOLCHAIN }}" >&2; exit 1; }'
+    - go mod tidy -diff
 
 builds:
   - id: aaasp
     main: ./cmd/aaasp
     binary: aaasp
+    flags:
+      - -trimpath
     ldflags:
-      - -s -w -X main.version={{.Version}}
+      - -s -w -buildid= -X main.version={{.Version}}
+    mod_timestamp: "{{ .CommitTimestamp }}"
     goos:
       - linux
       - darwin
