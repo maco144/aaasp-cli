@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- IDs given to `runs`, `deployments`, `skills` and `credentials` commands, and
+  the `run_id` of the MCP `get_run` tool, are now URL-escaped as a single path
+  segment. Empty, `.` and `..` IDs are rejected
+
 ## 0.4.2 (2026-12-26)
 
 - Fixed: `skills list` always said `No skills found.`, and `skills show`

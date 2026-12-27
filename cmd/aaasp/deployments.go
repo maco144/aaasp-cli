@@ -124,8 +124,12 @@ func readyLabel(m map[string]any) string {
 }
 
 func deploymentShow(client *api.Client, id string) {
+	seg, err := api.PathSegment(id)
+	if err != nil {
+		output.Fatal("%v", err)
+	}
 	var result map[string]any
-	if err := client.Get("/deployments/"+id, &result); err != nil {
+	if err := client.Get("/deployments/"+seg, &result); err != nil {
 		output.Fatal("%v", err)
 	}
 	if output.IsJSON() {
@@ -151,7 +155,11 @@ func renderDeploymentDetail(w io.Writer, m map[string]any) {
 }
 
 func deploymentDelete(client *api.Client, id string) {
-	if err := client.Delete("/deployments/" + id); err != nil {
+	seg, err := api.PathSegment(id)
+	if err != nil {
+		output.Fatal("%v", err)
+	}
+	if err := client.Delete("/deployments/" + seg); err != nil {
 		output.Fatal("%v", err)
 	}
 	fmt.Printf("Deleted deployment %s\n", id)
