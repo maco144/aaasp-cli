@@ -9,6 +9,13 @@
   requires
 - Tests for every command's request, the MCP stdio loop and config precedence
 
+## 0.5.1 (2026-12-27)
+
+- `runs create --sync` keeps waiting while a failed run has `will_retry`
+  true, and stops when the run is completed, cancelled, or failed with
+  `will_retry` false. When the server sends no `will_retry`, failed ends the
+  wait as before. The 30 min limit covers the retries
+
 ## 0.5.0 (2026-12-27)
 
 - IDs given to `runs`, `deployments`, `skills` and `credentials` commands, and
