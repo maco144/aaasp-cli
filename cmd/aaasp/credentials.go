@@ -83,7 +83,12 @@ func credentialsAdd(client *api.Client) {
 		output.Fatal("failed to read key: %v", err)
 	}
 
-	body := credentialBody(provider, label, string(keyBytes))
+	credentialCreate(client, provider, label, string(keyBytes))
+}
+
+// credentialCreate sends what credentialsAdd asked for.
+func credentialCreate(client *api.Client, provider, label, key string) {
+	body := credentialBody(provider, label, key)
 
 	var result map[string]any
 	if err := client.Post("/credentials", body, &result); err != nil {
