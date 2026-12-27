@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The base URL must use `https://`; `http://` is accepted only for
+  localhost. Applies to `AAASP_BASE_URL` and to `base_url` in the config file
+- Saving the config now sets `~/.aaasp` to 0700 and `config.json` to 0600,
+  also when they already exist. Commands warn when other users can read them
+- `register` saves the new key without the `AAASP_BASE_URL` value, and
+  prints the key once
+
 ## 0.4.2 (2026-12-26)
 
 - Fixed: `skills list` always said `No skills found.`, and `skills show`

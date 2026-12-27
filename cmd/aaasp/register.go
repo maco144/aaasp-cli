@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"syscall"
@@ -14,7 +15,10 @@ import (
 )
 
 func cmdRegister(args []string) {
-	cfg, _ := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		output.Fatal("failed to load config: %v", err)
+	}
 
 	reader := bufio.NewReader(os.Stdin)
 
@@ -41,14 +45,28 @@ func cmdRegister(args []string) {
 		output.Fatal("registration succeeded but no API key returned")
 	}
 
-	// Save to config file
-	cfg.APIKey = apiKey
-	if err := config.Save(cfg); err != nil {
-		output.Error("could not save config: %v", err)
+	finishRegister(os.Stdout, apiKey)
+}
+
+// finishRegister saves the new key to the config file and prints it once.
+// The file keeps its own base URL: one set only by AAASP_BASE_URL is not saved.
+func finishRegister(w io.Writer, apiKey string) {
+	fileCfg, err := config.LoadFile()
+	if err == nil {
+		fileCfg.APIKey = apiKey
+		err = config.Save(fileCfg)
 	}
 
-	fmt.Printf("\nRegistered successfully!\n\n")
-	fmt.Printf("  API key: %s\n\n", apiKey)
-	fmt.Printf("Your key has been saved to ~/.aaasp/config.json\n")
-	fmt.Printf("You can also set it via: export AAASP_API_KEY=%s\n", apiKey)
+	fmt.Fprintf(w, "\nRegistered successfully!\n\n")
+	fmt.Fprintf(w, "  API key: %s\n\n", apiKey)
+	if err != nil {
+		output.Error("could not save config: %v", err)
+		fmt.Fprintf(w, "Keep this key: it was not saved.\n")
+	} else {
+		fmt.Fprintf(w, "Your key has been saved to ~/.aaasp/config.json\n")
+	}
+	fmt.Fprintf(w, "You can also set it via: export AAASP_API_KEY=<the key above>\n")
+	if os.Getenv("AAASP_BASE_URL") != "" {
+		fmt.Fprintf(w, "AAASP_BASE_URL was not saved: set it again to use this key.\n")
+	}
 }
