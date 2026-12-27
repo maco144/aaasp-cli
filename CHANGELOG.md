@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: `skills list` always said `No skills found.`, and `skills show`
+  printed empty fields. Both now read the fields the API sends. The `source`
+  row was removed (skills have no such field)
+
 ## 0.4.1 (2026-09-13)
 
 - Fixed: `aaasp --version` printed a hard-coded `0.3.0`. `version` was a Go
