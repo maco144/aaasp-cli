@@ -20,8 +20,8 @@ func home(t *testing.T) string {
 }
 
 func TestValidateBaseURL(t *testing.T) {
-	ok := []string{"https://aaasp.ai", "https://example.com:8443/api", "http://localhost:8000", "http://127.0.0.1", "http://[::1]:8080"}
-	bad := []string{"http://aaasp.ai", "http://localhost.example.com", "http://10.0.0.1", "ftp://aaasp.ai", "aaasp.ai", "https://", ""}
+	ok := []string{"https://aaasp.ai", "https://example.com:8443/api", "http://localhost:8000", "http://127.0.0.1", "http://[::1]:8080", "http://LOCALHOST:8000"}
+	bad := []string{"http://aaasp.ai", "http://localhost.example.com", "http://10.0.0.1", "ftp://aaasp.ai", "aaasp.ai", "https://", "https://:443", ""}
 	for _, u := range ok {
 		if err := ValidateBaseURL(u); err != nil {
 			t.Errorf("%q refused: %v", u, err)
@@ -53,6 +53,10 @@ func TestLoadRefusesPlainHTTPFromFile(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, ".aaasp", "config.json"), []byte(`{"base_url":"http://aaasp.ai"}`), 0600)
 	if _, err := Load(); err == nil {
 		t.Fatal("Load accepted an http base URL from the file")
+	}
+	t.Setenv("AAASP_BASE_URL", "https://aaasp.ai")
+	if _, err := Load(); err != nil {
+		t.Fatalf("a valid AAASP_BASE_URL should override the file: %v", err)
 	}
 }
 

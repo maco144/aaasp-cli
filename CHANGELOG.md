@@ -6,8 +6,8 @@
   localhost. Applies to `AAASP_BASE_URL` and to `base_url` in the config file
 - Saving the config now sets `~/.aaasp` to 0700 and `config.json` to 0600,
   also when they already exist. Commands warn when other users can read them
-- `register` saves the new key without the `AAASP_BASE_URL` value, and
-  prints the key once
+- `register` prints the key once, and does not save `AAASP_BASE_URL`. When
+  that differs from the config file's base URL, the key is not saved
 
 ## 0.4.2 (2026-12-26)
 

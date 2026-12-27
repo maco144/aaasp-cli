@@ -49,24 +49,31 @@ func cmdRegister(args []string) {
 }
 
 // finishRegister saves the new key to the config file and prints it once.
-// The file keeps its own base URL: one set only by AAASP_BASE_URL is not saved.
+// A base URL set only by AAASP_BASE_URL is not saved. If it differs from the
+// file's, the key belongs to another server, so the file is left as it was.
 func finishRegister(w io.Writer, apiKey string) {
 	fileCfg, err := config.LoadFile()
-	if err == nil {
+	envURL := os.Getenv("AAASP_BASE_URL")
+	otherServer := err == nil && envURL != "" && envURL != fileCfg.BaseURL
+	if err == nil && !otherServer {
 		fileCfg.APIKey = apiKey
 		err = config.Save(fileCfg)
 	}
 
 	fmt.Fprintf(w, "\nRegistered successfully!\n\n")
 	fmt.Fprintf(w, "  API key: %s\n\n", apiKey)
-	if err != nil {
+	switch {
+	case err != nil:
 		output.Error("could not save config: %v", err)
 		fmt.Fprintf(w, "Keep this key: it was not saved.\n")
-	} else {
+	case otherServer:
+		fmt.Fprintf(w, "Keep this key: it was not saved, because AAASP_BASE_URL differs from\n")
+		fmt.Fprintf(w, "the base URL in ~/.aaasp/config.json. Use it with that AAASP_BASE_URL.\n")
+	default:
 		fmt.Fprintf(w, "Your key has been saved to ~/.aaasp/config.json\n")
 	}
 	fmt.Fprintf(w, "You can also set it via: export AAASP_API_KEY=<the key above>\n")
-	if os.Getenv("AAASP_BASE_URL") != "" {
-		fmt.Fprintf(w, "AAASP_BASE_URL was not saved: set it again to use this key.\n")
+	if err == nil && !otherServer && os.Getenv("AAASP_API_KEY") != "" {
+		fmt.Fprintf(w, "AAASP_API_KEY is set and takes priority over the saved key.\n")
 	}
 }
