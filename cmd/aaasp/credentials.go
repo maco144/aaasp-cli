@@ -108,7 +108,11 @@ func credentialBody(provider, label, key string) map[string]string {
 }
 
 func credentialsDelete(client *api.Client, id string) {
-	if err := client.Delete("/credentials/" + id); err != nil {
+	seg, err := api.PathSegment(id)
+	if err != nil {
+		output.Fatal("%v", err)
+	}
+	if err := client.Delete("/credentials/" + seg); err != nil {
 		output.Fatal("%v", err)
 	}
 	fmt.Printf("Deleted credential %s\n", id)
