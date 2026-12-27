@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/maco144/aaasp-cli/internal/api"
 	"github.com/maco144/aaasp-cli/internal/output"
@@ -58,15 +59,35 @@ func runCreate(client *api.Client, args []string) {
 	deploymentID := positional[0]
 	prompt := strings.Join(positional[1:], " ")
 
+	// --sync is done client-side: create the run (the server answers at once
+	// with its ID), then poll it. Asking the server to hold the request open
+	// until the run ends hits the HTTP client timeout on long runs, and the
+	// run ID is lost with the response.
 	body := map[string]any{"deployment_id": deploymentID, "prompt": prompt}
-	if sync {
-		body["sync"] = true
-	}
 
 	var result map[string]any
 	if err := client.Post("/runs", body, &result); err != nil {
 		output.Fatal("%v", err)
 	}
+
+	if sync {
+		id := str(result["id"])
+		if id == "" {
+			output.Fatal("server returned no run ID")
+		}
+		fmt.Fprintf(os.Stderr, "Created run %s, waiting for it to finish...\n", id)
+		final, err := waitForRun(client, id, pollInterval, syncMaxWait)
+		if err != nil {
+			output.Fatal("%v", err)
+		}
+		if output.IsJSON() {
+			output.JSON(final)
+			return
+		}
+		renderRunDetail(os.Stdout, final)
+		return
+	}
+
 	if output.IsJSON() {
 		output.JSON(result)
 		return
@@ -77,6 +98,48 @@ func runCreate(client *api.Client, args []string) {
 		{"status", str(result["status"])},
 		{"deployment", str(result["deployment_id"])},
 	})
+}
+
+var (
+	pollInterval = 2 * time.Second
+	syncMaxWait  = 30 * time.Minute
+)
+
+// runInProgress reports whether status means the run has not ended yet.
+// Any other status is treated as terminal.
+func runInProgress(status string) bool {
+	switch status {
+	case "", "created", "queued", "pending", "starting", "running", "in_progress":
+		return true
+	}
+	return false
+}
+
+// waitForRun polls GET /runs/{id} until the run leaves an in-progress status
+// or maxWait passes. Every error names the run and how to check it later.
+func waitForRun(client *api.Client, id string, interval, maxWait time.Duration) (map[string]any, error) {
+	run, err := pollRun(client, id, interval, maxWait)
+	if err != nil {
+		return nil, fmt.Errorf("%v\nrun %s was created; check it with: aaasp runs show %s", err, id, id)
+	}
+	return run, nil
+}
+
+func pollRun(client *api.Client, id string, interval, maxWait time.Duration) (map[string]any, error) {
+	deadline := time.Now().Add(maxWait)
+	for {
+		var run map[string]any
+		if err := client.Get("/runs/"+id, &run); err != nil {
+			return nil, err
+		}
+		if !runInProgress(str(run["status"])) {
+			return run, nil
+		}
+		if time.Now().Add(interval).After(deadline) {
+			return nil, fmt.Errorf("run did not finish within %s (status %s)", maxWait, str(run["status"]))
+		}
+		time.Sleep(interval)
+	}
 }
 
 func runsList(client *api.Client) {

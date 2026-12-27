@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: `runs create --sync` failed after 30 s on longer runs and did not
+  show the run ID. It now prints the run ID first, then checks the run every
+  2 s until it ends (up to 30 min). If waiting fails, it says how to check
+  the run with `aaasp runs show <id>`
+
 ## 0.4.2 (2026-12-26)
 
 - Fixed: `skills list` always said `No skills found.`, and `skills show`

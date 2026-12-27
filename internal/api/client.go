@@ -25,6 +25,9 @@ func New(baseURL, apiKey string) *Client {
 	}
 }
 
+// SetTimeout changes the per-request timeout (default 30 s).
+func (c *Client) SetTimeout(d time.Duration) { c.httpClient.Timeout = d }
+
 type APIError struct {
 	Status  int
 	Message string
