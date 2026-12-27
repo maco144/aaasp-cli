@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-27)
 
 - IDs given to `runs`, `deployments`, `skills` and `credentials` commands, and
   the `run_id` of the MCP `get_run` tool, are now URL-escaped as a single path
@@ -15,6 +15,7 @@
   show the run ID. It now prints the run ID first, then checks the run every
   2 s until it ends (up to 30 min). If waiting fails, it says how to check
   the run with `aaasp runs show <id>`
+- Built with Go 1.26.12
 
 ## 0.4.2 (2026-12-26)
 
