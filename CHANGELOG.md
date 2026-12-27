@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Release builds are reproducible: built with `CGO_ENABLED=0`, `-trimpath`,
+  the commit time as file time, and Go pinned to the `toolchain` in `go.mod`.
+  Linux binaries are statically linked
+- `scripts/install.sh` checks the download's SHA-256 against the release's
+  `checksums.txt` and stops without installing on a mismatch
+
 ## 0.5.0 (2026-12-27)
 
 - IDs given to `runs`, `deployments`, `skills` and `credentials` commands, and
