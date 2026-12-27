@@ -109,8 +109,13 @@ func getRun(client *api.Client, args map[string]any) (*ToolCallResult, error) {
 		return errorResult("run_id is required"), nil
 	}
 
+	seg, err := api.PathSegment(runID)
+	if err != nil {
+		return errorResult(err.Error()), nil
+	}
+
 	var result map[string]any
-	if err := client.Get("/runs/"+runID, &result); err != nil {
+	if err := client.Get("/runs/"+seg, &result); err != nil {
 		return errorResult(apiErrText(err)), nil
 	}
 

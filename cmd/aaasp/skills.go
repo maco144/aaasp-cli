@@ -65,8 +65,12 @@ func renderSkillList(w io.Writer, result map[string]any) {
 }
 
 func skillShow(client *api.Client, id string) {
+	seg, err := api.PathSegment(id)
+	if err != nil {
+		output.Fatal("%v", err)
+	}
 	var result map[string]any
-	if err := client.Get("/skills/"+id, &result); err != nil {
+	if err := client.Get("/skills/"+seg, &result); err != nil {
 		output.Fatal("%v", err)
 	}
 	if output.IsJSON() {

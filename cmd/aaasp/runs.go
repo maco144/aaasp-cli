@@ -107,8 +107,12 @@ func runsList(client *api.Client) {
 }
 
 func runShow(client *api.Client, id string) {
+	seg, err := api.PathSegment(id)
+	if err != nil {
+		output.Fatal("%v", err)
+	}
 	var result map[string]any
-	if err := client.Get("/runs/"+id, &result); err != nil {
+	if err := client.Get("/runs/"+seg, &result); err != nil {
 		output.Fatal("%v", err)
 	}
 	if output.IsJSON() {
@@ -135,8 +139,12 @@ func renderRunDetail(w io.Writer, m map[string]any) {
 }
 
 func runCancel(client *api.Client, id string) {
+	seg, err := api.PathSegment(id)
+	if err != nil {
+		output.Fatal("%v", err)
+	}
 	var result map[string]any
-	if err := client.Post("/runs/"+id+"/cancel", nil, &result); err != nil {
+	if err := client.Post("/runs/"+seg+"/cancel", nil, &result); err != nil {
 		output.Fatal("%v", err)
 	}
 	fmt.Printf("Cancelled run %s\n", id)
