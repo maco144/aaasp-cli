@@ -44,6 +44,7 @@ func (s *Server) Serve(in io.Reader, out io.Writer) error {
 			s.logger.Printf("parse error: %v", err)
 			s.writeResponse(out, &Response{
 				JSONRPC: "2.0",
+				ID:      json.RawMessage("null"), // JSON-RPC: null when the id cannot be read
 				Error:   &RPCError{Code: CodeParseError, Message: "invalid JSON"},
 			})
 			continue
