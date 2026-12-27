@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 (2026-12-27)
 
 - `runs create --sync` keeps waiting while a failed run has `will_retry`
   true, and stops when the run is completed, cancelled, or failed with
