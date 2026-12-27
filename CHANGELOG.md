@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.2 (2026-12-27)
 
 - `register` now shows the server's error text when the error is not JSON
   (it showed an empty message). An error with only a `message` field shows
