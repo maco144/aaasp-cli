@@ -11,6 +11,10 @@
   also when they already exist. Commands warn when other users can read them
 - `register` prints the key once, and does not save `AAASP_BASE_URL`. When
   that differs from the config file's base URL, the key is not saved
+- Fixed: `runs create --sync` failed after 30 s on longer runs and did not
+  show the run ID. It now prints the run ID first, then checks the run every
+  2 s until it ends (up to 30 min). If waiting fails, it says how to check
+  the run with `aaasp runs show <id>`
 
 ## 0.4.2 (2026-12-26)
 
