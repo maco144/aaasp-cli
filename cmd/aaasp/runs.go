@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -105,11 +106,13 @@ var (
 	syncMaxWait  = 30 * time.Minute
 )
 
+const maxPollFailures = 3
+
 // runInProgress reports whether status means the run has not ended yet.
-// Any other status is treated as terminal.
+// Any other status, including a missing one, is treated as terminal.
 func runInProgress(status string) bool {
 	switch status {
-	case "", "created", "queued", "pending", "starting", "running", "in_progress":
+	case "created", "queued", "pending", "starting", "running", "in_progress":
 		return true
 	}
 	return false
@@ -127,11 +130,20 @@ func waitForRun(client *api.Client, id string, interval, maxWait time.Duration) 
 
 func pollRun(client *api.Client, id string, interval, maxWait time.Duration) (map[string]any, error) {
 	deadline := time.Now().Add(maxWait)
+	failures := 0
 	for {
 		var run map[string]any
 		if err := client.Get("/runs/"+id, &run); err != nil {
-			return nil, err
+			// Retry network errors and 5xx a few times; a 4xx will not change.
+			var apiErr *api.APIError
+			failures++
+			if (errors.As(err, &apiErr) && apiErr.Status < 500) || failures >= maxPollFailures || time.Now().Add(interval).After(deadline) {
+				return nil, err
+			}
+			time.Sleep(interval)
+			continue
 		}
+		failures = 0
 		if !runInProgress(str(run["status"])) {
 			return run, nil
 		}

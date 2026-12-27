@@ -82,14 +82,31 @@ func TestWaitForRun_GivesUpAfterMaxWait(t *testing.T) {
 }
 
 func TestRunInProgress(t *testing.T) {
-	for _, s := range []string{"", "queued", "pending", "running"} {
+	for _, s := range []string{"queued", "pending", "running"} {
 		if !runInProgress(s) {
 			t.Errorf("%q should be in progress", s)
 		}
 	}
-	for _, s := range []string{"completed", "failed", "cancelled", "error"} {
+	for _, s := range []string{"", "completed", "failed", "cancelled", "error"} {
 		if runInProgress(s) {
 			t.Errorf("%q should be terminal", s)
 		}
+	}
+}
+
+func TestWaitForRun_RetriesTransientErrors(t *testing.T) {
+	var polls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if polls.Add(1) == 1 {
+			w.WriteHeader(http.StatusBadGateway)
+			return
+		}
+		_, _ = w.Write([]byte(`{"id":"run-9","status":"completed"}`))
+	}))
+	defer srv.Close()
+
+	run, err := waitForRun(api.New(srv.URL, "k"), "run-9", 10*time.Millisecond, time.Second)
+	if err != nil || run["status"] != "completed" {
+		t.Fatalf("want completed after one 502, got %v, %v", run, err)
 	}
 }
