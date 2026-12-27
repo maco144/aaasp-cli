@@ -37,6 +37,26 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("API error %d: %s", e.Status, e.Message)
 }
 
+// newAPIError reads an error response. A body that is not JSON, or has no
+// "error" field, is shown as it came.
+func newAPIError(status int, body []byte) *APIError {
+	var errBody struct {
+		Error   string `json:"error"`
+		Message string `json:"message"`
+	}
+	_ = json.Unmarshal(body, &errBody)
+	msg := errBody.Error
+	if msg == "" {
+		msg = string(body)
+	}
+	// Some errors pair a machine code with a tenant-facing explanation
+	// (e.g. {"error":"not_runnable","message":"..."}); show both.
+	if errBody.Message != "" {
+		msg = msg + ": " + errBody.Message
+	}
+	return &APIError{Status: status, Message: msg}
+}
+
 func (c *Client) do(method, path string, body any, out any) error {
 	var bodyReader io.Reader
 	if body != nil {
@@ -69,22 +89,7 @@ func (c *Client) do(method, path string, body any, out any) error {
 	}
 
 	if resp.StatusCode >= 400 {
-		var errBody struct {
-			Error   string `json:"error"`
-			Message string `json:"message"`
-			Errors  any    `json:"errors"`
-		}
-		_ = json.Unmarshal(respData, &errBody)
-		msg := errBody.Error
-		if msg == "" {
-			msg = string(respData)
-		}
-		// Some errors pair a machine code with a tenant-facing explanation
-		// (e.g. {"error":"not_runnable","message":"..."}); show both.
-		if errBody.Message != "" {
-			msg = msg + ": " + errBody.Message
-		}
-		return &APIError{Status: resp.StatusCode, Message: msg}
+		return newAPIError(resp.StatusCode, respData)
 	}
 
 	if out != nil && len(respData) > 0 {
@@ -129,11 +134,7 @@ func (c *Client) Register(email, password string) (map[string]any, error) {
 		return nil, err
 	}
 	if resp.StatusCode >= 400 {
-		var errBody struct {
-			Error string `json:"error"`
-		}
-		_ = json.Unmarshal(respData, &errBody)
-		return nil, &APIError{Status: resp.StatusCode, Message: errBody.Error}
+		return nil, newAPIError(resp.StatusCode, respData)
 	}
 
 	var out map[string]any

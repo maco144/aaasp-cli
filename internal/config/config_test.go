@@ -140,3 +140,78 @@ func TestLoadFileIgnoresEnv(t *testing.T) {
 		t.Fatalf("LoadFile read env: %+v", cfg)
 	}
 }
+
+func writeConfig(t *testing.T, dir, data string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(dir, ".aaasp"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".aaasp", "config.json"), []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLoadPrecedence(t *testing.T) {
+	cases := []struct {
+		name, file, envKey, envURL string
+		wantKey, wantURL           string
+	}{
+		{"nothing set", "", "", "", "", DefaultBaseURL},
+		{"file only", `{"api_key":"filekey","base_url":"https://file.example.com"}`, "", "", "filekey", "https://file.example.com"},
+		{"file without base_url", `{"api_key":"filekey"}`, "", "", "filekey", DefaultBaseURL},
+		{"env over file", `{"api_key":"filekey","base_url":"https://file.example.com"}`, "envkey", "https://env.example.com", "envkey", "https://env.example.com"},
+		{"env key, file URL", `{"api_key":"filekey","base_url":"https://file.example.com"}`, "envkey", "", "envkey", "https://file.example.com"},
+		{"env URL, file key", `{"api_key":"filekey","base_url":"https://file.example.com"}`, "", "https://env.example.com", "filekey", "https://env.example.com"},
+		{"env only", "", "envkey", "https://env.example.com", "envkey", "https://env.example.com"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := home(t)
+			if c.file != "" {
+				writeConfig(t, dir, c.file)
+			}
+			t.Setenv("AAASP_API_KEY", c.envKey)
+			t.Setenv("AAASP_BASE_URL", c.envURL)
+			cfg, err := Load()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.APIKey != c.wantKey || cfg.BaseURL != c.wantURL {
+				t.Errorf("got key %q url %q, want %q %q", cfg.APIKey, cfg.BaseURL, c.wantKey, c.wantURL)
+			}
+		})
+	}
+}
+
+func TestLoadRejectsBrokenFile(t *testing.T) {
+	dir := home(t)
+	writeConfig(t, dir, `{"api_key":`)
+	t.Setenv("AAASP_API_KEY", "envkey") // the env does not hide a broken file
+	if _, err := Load(); err == nil {
+		t.Fatal("Load accepted a broken config file")
+	}
+}
+
+func TestSaveCreatesPrivateFiles(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("no unix modes")
+	}
+	dir := home(t)
+	if err := Save(&Config{APIKey: "k", BaseURL: DefaultBaseURL}); err != nil {
+		t.Fatal(err)
+	}
+	cfgDir := filepath.Join(dir, ".aaasp")
+	for p, want := range map[string]os.FileMode{cfgDir: 0700, filepath.Join(cfgDir, "config.json"): 0600} {
+		info, err := os.Stat(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := info.Mode().Perm(); got != want {
+			t.Errorf("%s: mode %04o, want %04o", p, got, want)
+		}
+	}
+	entries, _ := os.ReadDir(cfgDir)
+	if len(entries) != 1 {
+		t.Errorf("Save left temp files: %v", entries)
+	}
+}

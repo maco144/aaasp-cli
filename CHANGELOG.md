@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `register` now shows the server's error text when the error is not JSON
+  (it showed an empty message)
+- `mcp serve` answers a line that is not JSON with `"id": null`, as JSON-RPC
+  requires
+- Tests for every command's request, the MCP stdio loop and config precedence
+
 ## 0.5.0 (2026-12-27)
 
 - IDs given to `runs`, `deployments`, `skills` and `credentials` commands, and
