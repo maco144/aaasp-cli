@@ -122,5 +122,4 @@ make release   # cut a real release via goreleaser (needs GITHUB_TOKEN + a pushe
 
 ## License
 
-[Rising Sun License v1.0](./LICENSE) — free for personal/research use; commercial
-deployments integrate with the Nous network.
+[Apache License 2.0](./LICENSE).
