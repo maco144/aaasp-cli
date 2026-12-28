@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Licensed under the Apache License 2.0 (was the Rising Sun License v1.0)
+
 ## 0.5.2 (2026-12-27)
 
 - `register` now shows the server's error text when the error is not JSON
