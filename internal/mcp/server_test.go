@@ -185,6 +185,23 @@ func TestServeBadInput(t *testing.T) {
 		t.Errorf("parse error = %v", resp)
 	}
 
+	// Valid JSON that is not a Request: invalid request, keeping a readable id.
+	s.send(`{"jsonrpc":"2.0","id":2,"method":["initialize"]}`)
+	if resp := s.recv(); resp["id"] != float64(2) || errCode(t, resp) != CodeInvalidRequest {
+		t.Errorf("wrong-typed method = %v", resp)
+	}
+	s.send(`{"jsonrpc":"2.0","id":"a","params":{},"method":1}`)
+	if resp := s.recv(); resp["id"] != "a" || errCode(t, resp) != CodeInvalidRequest {
+		t.Errorf("wrong-typed method, string id = %v", resp)
+	}
+	for _, line := range []string{`{"jsonrpc":"2.0","id":{"x":1},"method":1}`, `{"method":1}`, `[1,2]`} {
+		s.send(line)
+		resp := s.recv()
+		if id, ok := resp["id"]; !ok || id != nil || errCode(t, resp) != CodeInvalidRequest {
+			t.Errorf("%s = %v, want invalid request with id null", line, resp)
+		}
+	}
+
 	s.send(``) // blank lines are skipped
 	s.send(`{"jsonrpc":"2.0","id":3,"method":"no/such"}`)
 	if resp := s.recv(); resp["id"] != float64(3) || errCode(t, resp) != CodeMethodNotFound {

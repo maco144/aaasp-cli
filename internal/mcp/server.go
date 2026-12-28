@@ -41,11 +41,21 @@ func (s *Server) Serve(in io.Reader, out io.Writer) error {
 
 		var req Request
 		if err := json.Unmarshal(line, &req); err != nil {
-			s.logger.Printf("parse error: %v", err)
+			if !json.Valid(line) {
+				s.logger.Printf("parse error: %v", err)
+				s.writeResponse(out, &Response{
+					JSONRPC: "2.0",
+					ID:      json.RawMessage("null"), // JSON-RPC: null when the id cannot be read
+					Error:   &RPCError{Code: CodeParseError, Message: "invalid JSON"},
+				})
+				continue
+			}
+			// Valid JSON that is not a Request (e.g. method is an array).
+			s.logger.Printf("invalid request: %v", err)
 			s.writeResponse(out, &Response{
 				JSONRPC: "2.0",
-				ID:      json.RawMessage("null"), // JSON-RPC: null when the id cannot be read
-				Error:   &RPCError{Code: CodeParseError, Message: "invalid JSON"},
+				ID:      readableID(line),
+				Error:   &RPCError{Code: CodeInvalidRequest, Message: "invalid request"},
 			})
 			continue
 		}
@@ -57,6 +67,21 @@ func (s *Server) Serve(in io.Reader, out io.Writer) error {
 	}
 
 	return scanner.Err()
+}
+
+// readableID returns the message's id if it is a string or number, the only
+// id types JSON-RPC allows, and null otherwise.
+func readableID(line []byte) json.RawMessage {
+	var msg struct {
+		ID json.RawMessage `json:"id"`
+	}
+	if json.Unmarshal(line, &msg) == nil && len(msg.ID) > 0 {
+		switch c := msg.ID[0]; {
+		case c == '"', c == '-', c >= '0' && c <= '9':
+			return msg.ID
+		}
+	}
+	return json.RawMessage("null")
 }
 
 func (s *Server) handle(req *Request) *Response {
