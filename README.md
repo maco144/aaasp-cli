@@ -46,7 +46,7 @@ Commands:
   deployments delete <id>             Delete a deployment
 
   runs list                                        List runs
-  runs create <deployment_id> [prompt...] [--sync]  Trigger a run
+  runs create <deployment_id> [--sync] [prompt...]  Trigger a run; flags after the first prompt word or -- are prompt
   runs show <id>                                   Show run details
   runs cancel <id>                                 Cancel a run
 

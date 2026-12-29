@@ -13,52 +13,95 @@ import (
 )
 
 func cmdRuns(args []string) {
-	sub := "list"
-	if len(args) > 0 {
-		sub = args[0]
-		args = args[1:]
-	}
-
-	cfg := mustLoadConfig()
-	client := api.New(cfg.BaseURL, cfg.APIKey)
+	sub, args := subcommand(args, "list")
 
 	switch sub {
 	case "list", "ls":
-		runsList(client)
+		runsList(newClient())
 	case "create":
-		runCreate(client, args)
+		runCreate(args)
 	case "show", "get":
 		if len(args) == 0 {
 			output.Fatal("usage: aaasp runs show <id>")
 		}
-		runShow(client, args[0])
+		runShow(newClient(), args[0])
 	case "cancel":
 		if len(args) == 0 {
 			output.Fatal("usage: aaasp runs cancel <id>")
 		}
-		runCancel(client, args[0])
+		runCancel(newClient(), args[0])
 	default:
 		output.Fatal("unknown subcommand: %s", sub)
 	}
 }
 
-func runCreate(client *api.Client, args []string) {
-	sync := false
-	positional := args[:0]
-	for _, a := range args {
-		if a == "--sync" {
-			sync = true
-		} else {
-			positional = append(positional, a)
+// runCreateArgs is what parseRunCreate read from the command line.
+type runCreateArgs struct {
+	deploymentID, prompt string
+	sync, jsonOut, help  bool
+	// flagInPrompt is a prompt word that looks like one of our flags,
+	// written without "--": it is sent, but likely meant as a flag.
+	flagInPrompt string
+}
+
+// parseRunCreate reads [--sync] [--json] <deployment_id> [--sync] [--json] [prompt...].
+// --sync and --json count as flags only before the first prompt word;
+// from there, and after "--", every word is prompt.
+func parseRunCreate(args []string) (runCreateArgs, error) {
+	var r runCreateArgs
+	var words []string
+	for i, a := range args {
+		if len(words) >= 2 {
+			words = append(words, args[i:]...)
+			for _, w := range args[i:] {
+				if (w == "--sync" || w == "--json") && r.flagInPrompt == "" {
+					r.flagInPrompt = w
+				}
+			}
+			break
+		}
+		if a == "--" {
+			words = append(words, args[i+1:]...)
+			break
+		}
+		switch {
+		case a == "--sync":
+			r.sync = true
+		case a == "--json":
+			r.jsonOut = true
+		case len(words) == 0 && (a == "--help" || a == "-h"):
+			r.help = true
+			return r, nil
+		case len(words) == 0 && strings.HasPrefix(a, "-"):
+			return r, fmt.Errorf("unknown flag: %s", a)
+		default:
+			words = append(words, a)
 		}
 	}
-
-	if len(positional) == 0 {
-		output.Fatal("usage: aaasp runs create <deployment_id> [prompt...] [--sync]")
+	if len(words) == 0 {
+		return r, errors.New("no deployment ID")
 	}
+	r.deploymentID, r.prompt = words[0], strings.Join(words[1:], " ")
+	return r, nil
+}
 
-	deploymentID := positional[0]
-	prompt := strings.Join(positional[1:], " ")
+func runCreate(args []string) {
+	r, err := parseRunCreate(args)
+	if r.help {
+		printHelp()
+		return
+	}
+	if err != nil {
+		output.Fatal("%v\n\nusage: aaasp runs create <deployment_id> [--sync] [prompt...]", err)
+	}
+	if r.flagInPrompt != "" {
+		fmt.Fprintf(os.Stderr, "note: %s after the prompt is sent as prompt text; put it before the prompt to use it as a flag\n", r.flagInPrompt)
+	}
+	if r.jsonOut {
+		output.SetJSON(true)
+	}
+	deploymentID, prompt, sync := r.deploymentID, r.prompt, r.sync
+	client := newClient()
 
 	// --sync is done client-side: create the run (the server answers at once
 	// with its ID), then poll it. Asking the server to hold the request open
