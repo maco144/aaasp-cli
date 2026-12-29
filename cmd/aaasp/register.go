@@ -6,15 +6,14 @@ import (
 	"io"
 	"os"
 	"strings"
-	"syscall"
 
 	"github.com/maco144/aaasp-cli/internal/api"
 	"github.com/maco144/aaasp-cli/internal/config"
 	"github.com/maco144/aaasp-cli/internal/output"
-	"golang.org/x/term"
 )
 
 func cmdRegister(args []string) {
+	subcommand(args, "") // answers help
 	cfg, err := config.Load()
 	if err != nil {
 		output.Fatal("failed to load config: %v", err)
@@ -27,12 +26,10 @@ func cmdRegister(args []string) {
 	email = strings.TrimSpace(email)
 
 	fmt.Print("Password: ")
-	pwBytes, err := term.ReadPassword(int(syscall.Stdin))
-	fmt.Println()
+	password, err := readSecret(reader, int(os.Stdin.Fd()))
 	if err != nil {
 		output.Fatal("failed to read password: %v", err)
 	}
-	password := string(pwBytes)
 
 	client := api.New(cfg.BaseURL, "")
 	result, err := client.Register(email, password)

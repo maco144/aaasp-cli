@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -11,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -194,10 +196,7 @@ func TestREADMEMatchesCommands(t *testing.T) {
 
 // TestJSONAlonePrintsHelp runs the binary: main calls os.Exit.
 func TestJSONAlonePrintsHelp(t *testing.T) {
-	bin := filepath.Join(t.TempDir(), "aaasp")
-	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
+	bin := buildCLI(t)
 	out, err := exec.Command(bin, "--json").CombinedOutput()
 	if err != nil {
 		t.Fatalf("aaasp --json: %v\n%s", err, out)
@@ -205,4 +204,38 @@ func TestJSONAlonePrintsHelp(t *testing.T) {
 	if string(out) != helpText {
 		t.Errorf("aaasp --json printed:\n%s", out)
 	}
+}
+
+var (
+	buildOnce sync.Once
+	builtBin  string
+	buildErr  error
+)
+
+// buildCLI builds the binary once for tests that need main, which calls os.Exit.
+func buildCLI(t *testing.T) string {
+	t.Helper()
+	buildOnce.Do(func() {
+		dir, err := os.MkdirTemp("", "aaasp-test")
+		if err != nil {
+			buildErr = err
+			return
+		}
+		builtBin = filepath.Join(dir, "aaasp")
+		if out, err := exec.Command("go", "build", "-o", builtBin, ".").CombinedOutput(); err != nil {
+			buildErr = fmt.Errorf("build: %v\n%s", err, out)
+		}
+	})
+	if buildErr != nil {
+		t.Fatal(buildErr)
+	}
+	return builtBin
+}
+
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if builtBin != "" {
+		os.RemoveAll(filepath.Dir(builtBin))
+	}
+	os.Exit(code)
 }

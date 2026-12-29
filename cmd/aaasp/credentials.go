@@ -5,33 +5,24 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"syscall"
 
 	"github.com/maco144/aaasp-cli/internal/api"
 	"github.com/maco144/aaasp-cli/internal/output"
-	"golang.org/x/term"
 )
 
 func cmdCredentials(args []string) {
-	sub := "list"
-	if len(args) > 0 {
-		sub = args[0]
-		args = args[1:]
-	}
-
-	cfg := mustLoadConfig()
-	client := api.New(cfg.BaseURL, cfg.APIKey)
+	sub, args := subcommand(args, "list")
 
 	switch sub {
 	case "list", "ls":
-		credentialsList(client)
+		credentialsList(newClient())
 	case "add", "create":
-		credentialsAdd(client)
+		credentialsAdd(newClient())
 	case "delete", "rm":
 		if len(args) == 0 {
 			output.Fatal("usage: aaasp credentials delete <id>")
 		}
-		credentialsDelete(client, args[0])
+		credentialsDelete(newClient(), args[0])
 	default:
 		output.Fatal("unknown subcommand: %s", sub)
 	}
@@ -77,13 +68,12 @@ func credentialsAdd(client *api.Client) {
 	label = strings.TrimSpace(label)
 
 	fmt.Print("API key: ")
-	keyBytes, err := term.ReadPassword(int(syscall.Stdin))
-	fmt.Println()
+	key, err := readSecret(reader, int(os.Stdin.Fd()))
 	if err != nil {
 		output.Fatal("failed to read key: %v", err)
 	}
 
-	credentialCreate(client, provider, label, string(keyBytes))
+	credentialCreate(client, provider, label, key)
 }
 
 // credentialCreate sends what credentialsAdd asked for.

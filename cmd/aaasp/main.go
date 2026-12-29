@@ -3,7 +3,9 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime/debug"
 
+	"github.com/maco144/aaasp-cli/internal/api"
 	"github.com/maco144/aaasp-cli/internal/config"
 	"github.com/maco144/aaasp-cli/internal/output"
 )
@@ -14,15 +16,8 @@ import (
 var version = "dev"
 
 func main() {
-	// Global flags
-	var args []string
-	for _, a := range os.Args[1:] {
-		if a == "--json" {
-			output.SetJSON(true)
-		} else {
-			args = append(args, a)
-		}
-	}
+	version = resolveVersion(version, debug.ReadBuildInfo)
+	args := globalFlags(os.Args[1:])
 
 	if len(args) == 0 {
 		printHelp()
@@ -58,6 +53,58 @@ func main() {
 	}
 }
 
+// resolveVersion keeps a version set by -ldflags. A binary built by
+// "go install module@version" has none, so it falls back to the module
+// version in the build info.
+func resolveVersion(v string, readInfo func() (*debug.BuildInfo, bool)) string {
+	if v != "dev" {
+		return v
+	}
+	if info, ok := readInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return v
+}
+
+// globalFlags takes --json out of args and turns it on. It stops right
+// after "runs create", so that runCreate alone decides which words are its
+// flags and which are the prompt.
+func globalFlags(args []string) []string {
+	var out []string
+	for i, a := range args {
+		if len(out) == 2 && (out[0] == "runs" || out[0] == "run") && out[1] == "create" {
+			return append(out, args[i:]...)
+		}
+		if a == "--json" {
+			output.SetJSON(true)
+			continue
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
+// subcommand splits off the subcommand, def when there is none. Help is
+// answered here, before any key is needed.
+func subcommand(args []string, def string) (string, []string) {
+	if len(args) == 0 {
+		return def, nil
+	}
+	switch args[0] {
+	case "help", "--help", "-h":
+		printHelp()
+		os.Exit(0)
+	}
+	return args[0], args[1:]
+}
+
+// newClient needs an API key, so commands call it only once they know
+// they will make a request.
+func newClient() *api.Client {
+	cfg := mustLoadConfig()
+	return api.New(cfg.BaseURL, cfg.APIKey)
+}
+
 func mustLoadConfig() *config.Config {
 	cfg, err := config.Load()
 	if err != nil {
@@ -80,7 +127,8 @@ Usage:
   aaasp <command> [subcommand] [flags]
 
 Commands:
-  register                     Create a new account
+  register                     Create a new account (reads the password from
+                                stdin when it is not a terminal)
   whoami                       Show current account info
 
   deployments list             List deployments
@@ -90,13 +138,16 @@ Commands:
   deployments delete <id>      Delete a deployment
 
   runs list                    List runs
-  runs create <deployment_id> [prompt...] [--sync]
-                                Trigger a run (--sync waits for the result)
+  runs create <deployment_id> [--sync] [prompt...]
+                                Trigger a run (--sync waits for the result).
+                                Flags after the first prompt word or after --
+                                are part of the prompt.
   runs show <id>               Show run details
   runs cancel <id>             Cancel a run
 
   credentials list             List stored credentials
-  credentials add              Add a credential
+  credentials add              Add a credential (reads the key from stdin
+                                when it is not a terminal)
   credentials delete <id>      Delete a credential
 
   skills list                  List available skills
