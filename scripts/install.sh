@@ -32,7 +32,9 @@ VERSION="${AAASP_CLI_VERSION:-}"
 ASSET="aaasp_${OS}_${ARCH}"
 
 # Resolve "latest" to one tag, so the binary and checksums.txt match
-if [ -z "$VERSION" ]; then
+if [ -z "$VERSION" ] && [ -n "${AAASP_INSTALL_TEST_DIR:-}" ]; then
+  VERSION="test"
+elif [ -z "$VERSION" ]; then
   LATEST_URL="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest")"
   VERSION="${LATEST_URL##*/tag/v}"
   if [ -z "$VERSION" ] || [ "$VERSION" = "$LATEST_URL" ]; then
@@ -41,6 +43,27 @@ if [ -z "$VERSION" ]; then
   fi
 fi
 BASE_URL="https://github.com/$REPO/releases/download/v$VERSION"
+
+# Test mode, for the installer's own tests only: AAASP_INSTALL_TEST_DIR names
+# a local folder holding release/ (the assets and checksums.txt). The binary
+# goes into its bin/, never into $INSTALL_DIR, so this cannot turn a normal
+# install into one from somewhere else. URLs are refused.
+if [ -n "${AAASP_INSTALL_TEST_DIR:-}" ]; then
+  case "$AAASP_INSTALL_TEST_DIR" in
+    /*) ;;
+    *)
+      echo "AAASP_INSTALL_TEST_DIR must be an absolute local path"
+      exit 1
+      ;;
+  esac
+  if [ ! -d "$AAASP_INSTALL_TEST_DIR/release" ] || [ ! -d "$AAASP_INSTALL_TEST_DIR/bin" ]; then
+    echo "AAASP_INSTALL_TEST_DIR needs release/ and bin/ folders"
+    exit 1
+  fi
+  echo "Test mode: installing from $AAASP_INSTALL_TEST_DIR/release"
+  BASE_URL="file://$AAASP_INSTALL_TEST_DIR/release"
+  INSTALL_DIR="$AAASP_INSTALL_TEST_DIR/bin"
+fi
 
 echo "Installing aaasp CLI $VERSION ($OS/$ARCH)..."
 

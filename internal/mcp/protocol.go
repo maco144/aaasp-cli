@@ -5,7 +5,21 @@ package mcp
 
 import "encoding/json"
 
-const ProtocolVersion = "2024-11-05"
+// SupportedVersions are the MCP protocol versions this server speaks, latest
+// first. 2025-03-26 is left out: it requires accepting JSON-RPC batches,
+// which this server answers with an error.
+var SupportedVersions = []string{"2025-06-18", "2024-11-05"}
+
+// negotiateVersion answers the client's requested version when supported,
+// else this server's latest, as the MCP lifecycle asks.
+func negotiateVersion(requested string) string {
+	for _, v := range SupportedVersions {
+		if v == requested {
+			return v
+		}
+	}
+	return SupportedVersions[0]
+}
 
 type Request struct {
 	JSONRPC string          `json:"jsonrpc"`

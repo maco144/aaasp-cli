@@ -3,6 +3,12 @@
 ## Unreleased
 
 - Licensed under the Apache License 2.0 (was the Rising Sun License v1.0)
+- `mcp serve` answers `initialize` with the client's `protocolVersion` when
+  it supports it (2025-06-18 or 2024-11-05), else with its latest (2025-06-18)
+- Tests run `scripts/install.sh` against a local folder: a matching checksum
+  installs; a mismatch, a missing line or a missing `checksums.txt` installs
+  nothing. The folder is given with `AAASP_INSTALL_TEST_DIR`, which also
+  installs into that folder's `bin/`, never into `/usr/local/bin`
 
 ## 0.5.2 (2026-12-27)
 
