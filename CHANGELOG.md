@@ -3,6 +3,17 @@
 ## Unreleased
 
 - Licensed under the Apache License 2.0 (was the Rising Sun License v1.0)
+- Fixed: `runs create` dropped `--json` and `--sync` from the prompt and
+  turned `--sync` on. They are flags only before the first prompt word;
+  after it, and after `--`, every word is sent as the prompt
+- `version` reports the module version for binaries built with
+  `go install` (it said `dev`)
+- `credentials add` and `register` read the key or password from stdin when
+  it is not a terminal, e.g. `printf 'openai\n\n%s\n' "$KEY" | aaasp credentials add`
+- `help`, `--help` and unknown subcommands answer without an API key.
+  `runs create` notes on stderr when `--sync` or `--json` after the prompt
+  is sent as prompt text
+- `whoami` prints large credit balances in full (was `1.5e+06`)
 - `mcp serve` answers `initialize` with the client's `protocolVersion` when
   it supports it (2025-06-18 or 2024-11-05), else with its latest (2025-06-18)
 - Tests run `scripts/install.sh` against a local folder: a matching checksum

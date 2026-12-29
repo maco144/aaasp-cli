@@ -10,33 +10,26 @@ import (
 )
 
 func cmdDeployments(args []string) {
-	sub := "list"
-	if len(args) > 0 {
-		sub = args[0]
-		args = args[1:]
-	}
-
-	cfg := mustLoadConfig()
-	client := api.New(cfg.BaseURL, cfg.APIKey)
+	sub, args := subcommand(args, "list")
 
 	switch sub {
 	case "list", "ls":
-		deploymentslist(client)
+		deploymentslist(newClient())
 	case "create":
 		if len(args) == 0 {
 			output.Fatal("usage: aaasp deployments create <agent_def_id>")
 		}
-		deploymentCreate(client, args[0])
+		deploymentCreate(newClient(), args[0])
 	case "show", "get":
 		if len(args) == 0 {
 			output.Fatal("usage: aaasp deployments show <id>")
 		}
-		deploymentShow(client, args[0])
+		deploymentShow(newClient(), args[0])
 	case "delete", "rm":
 		if len(args) == 0 {
 			output.Fatal("usage: aaasp deployments delete <id>")
 		}
-		deploymentDelete(client, args[0])
+		deploymentDelete(newClient(), args[0])
 	default:
 		output.Fatal("unknown subcommand: %s", sub)
 	}

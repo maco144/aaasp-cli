@@ -10,23 +10,16 @@ import (
 )
 
 func cmdSkills(args []string) {
-	sub := "list"
-	if len(args) > 0 {
-		sub = args[0]
-		args = args[1:]
-	}
-
-	cfg := mustLoadConfig()
-	client := api.New(cfg.BaseURL, cfg.APIKey)
+	sub, args := subcommand(args, "list")
 
 	switch sub {
 	case "list", "ls":
-		skillsList(client)
+		skillsList(newClient())
 	case "show", "get":
 		if len(args) == 0 {
 			output.Fatal("usage: aaasp skills show <id>")
 		}
-		skillShow(client, args[0])
+		skillShow(newClient(), args[0])
 	default:
 		output.Fatal("unknown subcommand: %s", sub)
 	}
