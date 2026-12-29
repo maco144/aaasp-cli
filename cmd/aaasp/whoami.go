@@ -30,8 +30,11 @@ func cmdWhoami(args []string) {
 }
 
 // plainNumber prints a JSON number in full: %v on a float64 gives
-// 1.5e+06 for 1500000.
+// 1.5e+06 for 1500000. A missing number is empty.
 func plainNumber(v any) string {
+	if v == nil {
+		return ""
+	}
 	if f, ok := v.(float64); ok {
 		return strconv.FormatFloat(f, 'f', -1, 64)
 	}

@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestParseRunCreate(t *testing.T) {
@@ -110,7 +112,7 @@ func TestPlainNumber(t *testing.T) {
 			t.Errorf("%s: got %q, want %q", k, got, want)
 		}
 	}
-	if got := plainNumber(nil); got != "<nil>" {
+	if got := plainNumber(nil); got != "" {
 		t.Errorf("nil: got %q", got)
 	}
 }
@@ -118,7 +120,9 @@ func TestPlainNumber(t *testing.T) {
 // cli runs the binary with the given API key (none if empty) and an empty HOME.
 func cli(t *testing.T, bin, key, baseURL, stdin string, args ...string) (stdout, stderr string, code int) {
 	t.Helper()
-	cmd := exec.Command(bin, args...)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Env = []string{"HOME=" + t.TempDir(), "AAASP_API_KEY=" + key, "AAASP_BASE_URL=" + baseURL}
 	cmd.Stdin = strings.NewReader(stdin)
 	var o, e bytes.Buffer
