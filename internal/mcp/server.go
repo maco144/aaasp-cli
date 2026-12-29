@@ -87,8 +87,12 @@ func readableID(line []byte) json.RawMessage {
 func (s *Server) handle(req *Request) *Response {
 	switch req.Method {
 	case "initialize":
+		var params struct {
+			ProtocolVersion string `json:"protocolVersion"`
+		}
+		_ = json.Unmarshal(req.Params, &params) // unreadable: answer our latest
 		return s.reply(req, map[string]any{
-			"protocolVersion": ProtocolVersion,
+			"protocolVersion": negotiateVersion(params.ProtocolVersion),
 			"capabilities": map[string]any{
 				"tools": map[string]any{},
 			},

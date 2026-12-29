@@ -152,7 +152,7 @@ func TestServeHandshakeAndToolsList(t *testing.T) {
 	s := newSession(t, 200, `{}`)
 	s.send(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}`)
 	init := s.recv()["result"].(map[string]any)
-	if init["protocolVersion"] != ProtocolVersion || init["serverInfo"].(map[string]any)["version"] != "test" {
+	if init["protocolVersion"] != "2024-11-05" || init["serverInfo"].(map[string]any)["version"] != "test" {
 		t.Errorf("initialize = %v", init)
 	}
 
@@ -279,6 +279,32 @@ func TestServeToolAPIErrorIsAToolResult(t *testing.T) {
 	text, isErr := toolText(t, s.call(1, "list_deployments", nil))
 	if !isErr || !strings.Contains(text, "502") || !strings.Contains(text, "upstream unavailable") {
 		t.Errorf("got %q, isError %v", text, isErr)
+	}
+	s.close()
+}
+
+func TestInitializeProtocolVersion(t *testing.T) {
+	latest := SupportedVersions[0]
+	for _, tc := range []struct{ params, want string }{
+		{`{"protocolVersion":"2024-11-05"}`, "2024-11-05"},
+		{`{"protocolVersion":"2025-06-18"}`, "2025-06-18"},
+		{`{"protocolVersion":"2025-03-26"}`, latest}, // needs batches, not supported
+		{`{"protocolVersion":"2099-01-01"}`, latest},
+		{`{"protocolVersion":7}`, latest},
+		{`{}`, latest},
+		{`null`, latest},
+	} {
+		s := newSession(t, 200, `{}`)
+		s.send(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":` + tc.params + `}`)
+		if got := s.recv()["result"].(map[string]any)["protocolVersion"]; got != tc.want {
+			t.Errorf("params %s: protocolVersion = %v, want %s", tc.params, got, tc.want)
+		}
+		s.close()
+	}
+	s := newSession(t, 200, `{}`)
+	s.send(`{"jsonrpc":"2.0","id":1,"method":"initialize"}`)
+	if got := s.recv()["result"].(map[string]any)["protocolVersion"]; got != latest {
+		t.Errorf("no params: protocolVersion = %v, want %s", got, latest)
 	}
 	s.close()
 }
