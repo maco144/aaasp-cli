@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.3 (unreleased)
+## 0.5.3 (2027-01-02)
 
 - Licensed under the Apache License 2.0 (was the Rising Sun License v1.0)
 - Fixed: `runs create` dropped `--json` and `--sync` from the prompt and
