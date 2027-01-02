@@ -129,7 +129,9 @@ Usage:
 Commands:
   register                     Create a new account (reads the password from
                                 stdin when it is not a terminal)
-  whoami                       Show current account info
+  whoami                       Show account info and what needs attention
+                                (refused keys, deployments not runnable,
+                                runs failed in 24h)
 
   deployments list             List deployments
   deployments create <agent_def_id>

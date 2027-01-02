@@ -14,6 +14,8 @@
   `runs create` notes on stderr when `--sync` or `--json` after the prompt
   is sent as prompt text
 - `whoami` prints large credit balances in full (was `1.5e+06`)
+- `whoami` prints the account's `attention` counts (refused keys, deployments
+  not runnable, runs failed in 24h) and the command that lists each
 - `mcp serve` answers `initialize` with the client's `protocolVersion` when
   it supports it (2025-06-18 or 2024-11-05), else with its latest (2025-06-18)
 - Tests run `scripts/install.sh` against a local folder: a matching checksum
