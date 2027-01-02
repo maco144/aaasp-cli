@@ -133,6 +133,18 @@ func TestRenderWhoami_NoAttentionFromOlderServer(t *testing.T) {
 	}
 }
 
+func TestRenderWhoami_MissingActiveAndCredits(t *testing.T) {
+	var buf bytes.Buffer
+	renderWhoami(&buf, map[string]any{"email": "a@example.com", "plan": "free"})
+	out := buf.String()
+	if strings.Contains(out, "<nil>") || strings.Contains(out, "credits") {
+		t.Errorf("missing active or credit_balance shown:\n%s", out)
+	}
+	if !strings.Contains(out, "  active  \n") {
+		t.Errorf("active row not empty:\n%s", out)
+	}
+}
+
 func TestRenderWhoami_MissingCountIsQuestionMark(t *testing.T) {
 	var buf bytes.Buffer
 	renderWhoami(&buf, map[string]any{"attention": map[string]any{"refused_keys": 0.0}})

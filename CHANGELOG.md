@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.3 (unreleased)
 
 - Licensed under the Apache License 2.0 (was the Rising Sun License v1.0)
 - Fixed: `runs create` dropped `--json` and `--sync` from the prompt and
@@ -24,8 +24,13 @@
   installs into that folder's `bin/`, never into `/usr/local/bin`
 - golang.org/x/sys v0.51.0 and golang.org/x/term v0.49.0; building from
   source needs Go 1.26 or later (was 1.24)
+- `mcp serve` answers valid JSON that is not a request (e.g. a `method`
+  that is an array) with `-32600 invalid request` and the message's id; a
+  line that is not JSON still gets `-32700` with `"id": null`
+- `whoami` prints an empty `active` when the server sends none (it printed
+  `<nil>`), and leaves out the `credits` row when there is no balance
 - Releases stop when govulncheck finds a vulnerable imported package in
-  the linux or windows build
+  the linux, windows or darwin build
 
 ## 0.5.2 (2026-12-27)
 

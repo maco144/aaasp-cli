@@ -108,11 +108,11 @@ func TestPlainNumber(t *testing.T) {
 		t.Fatal(err)
 	}
 	for k, want := range map[string]string{"a": "1500000", "b": "12345678901.5", "c": "0"} {
-		if got := plainNumber(m[k]); got != want {
+		if got := plain(m[k]); got != want {
 			t.Errorf("%s: got %q, want %q", k, got, want)
 		}
 	}
-	if got := plainNumber(nil); got != "" {
+	if got := plain(nil); got != "" {
 		t.Errorf("nil: got %q", got)
 	}
 }
