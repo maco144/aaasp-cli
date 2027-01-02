@@ -20,6 +20,10 @@
   installs; a mismatch, a missing line or a missing `checksums.txt` installs
   nothing. The folder is given with `AAASP_INSTALL_TEST_DIR`, which also
   installs into that folder's `bin/`, never into `/usr/local/bin`
+- golang.org/x/sys v0.51.0 and golang.org/x/term v0.49.0; building from
+  source needs Go 1.26 or later (was 1.24)
+- Releases stop when govulncheck finds a vulnerable imported package in
+  the linux or windows build
 
 ## 0.5.2 (2026-12-27)
 

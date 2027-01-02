@@ -13,6 +13,11 @@ before:
   hooks:
     - sh -c 'grep -qx "toolchain {{ .Env.GOTOOLCHAIN }}" go.mod || { echo "go.mod toolchain is not {{ .Env.GOTOOLCHAIN }}" >&2; exit 1; }'
     - go mod tidy -diff
+    # Stop the release on any known vulnerability in the code we ship.
+    # -scan package fails on any vulnerable package we import, called or not, as a
+    # binary scan would; -exec sets GOOS for govulncheck, not for its own build.
+    - go run -exec 'env GOOS=linux' golang.org/x/vuln/cmd/govulncheck@v1.11.0 -scan package ./...
+    - go run -exec 'env GOOS=windows' golang.org/x/vuln/cmd/govulncheck@v1.11.0 -scan package ./...
 
 builds:
   - id: aaasp
