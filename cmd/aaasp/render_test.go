@@ -99,3 +99,30 @@ func TestCredentialBody_SendsTheParamTheAPIReads(t *testing.T) {
 		t.Errorf("explicit label = %q, want work", got)
 	}
 }
+
+func TestRenderWhoami_ShowsAttentionCountsAndCommands(t *testing.T) {
+	var buf bytes.Buffer
+	renderWhoami(&buf, map[string]any{
+		"email": "a@example.com", "plan": "free", "active": true, "credit_balance": 1500000.0,
+		"attention": map[string]any{"refused_keys": 1.0, "deployments_not_runnable": 2.0, "runs_failed_24h": 3.0},
+	})
+	out := buf.String()
+	for _, want := range []string{
+		"credits  1500000",
+		"refused keys              1    aaasp deployments list",
+		"deployments not runnable  2    aaasp deployments list",
+		"runs failed (24h)         3    aaasp runs list",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output missing %q:\n%s", want, out)
+		}
+	}
+}
+
+func TestRenderWhoami_NoAttentionFromOlderServer(t *testing.T) {
+	var buf bytes.Buffer
+	renderWhoami(&buf, map[string]any{"email": "a@example.com", "plan": "free", "active": true})
+	if strings.Contains(buf.String(), "Attention") {
+		t.Errorf("attention section printed without the field:\n%s", buf.String())
+	}
+}
