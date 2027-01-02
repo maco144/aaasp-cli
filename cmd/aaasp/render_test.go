@@ -104,14 +104,15 @@ func TestRenderWhoami_ShowsAttentionCountsAndCommands(t *testing.T) {
 	var buf bytes.Buffer
 	renderWhoami(&buf, map[string]any{
 		"email": "a@example.com", "plan": "free", "active": true, "credit_balance": 1500000.0,
-		"attention": map[string]any{"refused_keys": 1.0, "deployments_not_runnable": 2.0, "runs_failed_24h": 3.0},
+		"attention": map[string]any{"refused_keys": 1.0, "deployments_not_runnable": 2.0, "runs_failed_24h": 12.0, "quota_exhausted": 1.0},
 	})
 	out := buf.String()
 	for _, want := range []string{
 		"credits  1500000",
-		"refused keys              1    aaasp deployments list",
-		"deployments not runnable  2    aaasp deployments list",
-		"runs failed (24h)         3    aaasp runs list",
+		"refused keys              1   aaasp deployments list",
+		"deployments not runnable  2   aaasp deployments list",
+		"runs failed (24h)         12  aaasp runs list",
+		"quota_exhausted           1\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output missing %q:\n%s", want, out)
@@ -120,9 +121,22 @@ func TestRenderWhoami_ShowsAttentionCountsAndCommands(t *testing.T) {
 }
 
 func TestRenderWhoami_NoAttentionFromOlderServer(t *testing.T) {
+	for _, account := range []map[string]any{
+		{"email": "a@example.com", "plan": "free", "active": true},
+		{"email": "a@example.com", "plan": "free", "active": true, "attention": nil},
+	} {
+		var buf bytes.Buffer
+		renderWhoami(&buf, account)
+		if strings.Contains(buf.String(), "Attention") || strings.Contains(buf.String(), "refused") {
+			t.Errorf("attention section printed without the field:\n%s", buf.String())
+		}
+	}
+}
+
+func TestRenderWhoami_MissingCountIsQuestionMark(t *testing.T) {
 	var buf bytes.Buffer
-	renderWhoami(&buf, map[string]any{"email": "a@example.com", "plan": "free", "active": true})
-	if strings.Contains(buf.String(), "Attention") {
-		t.Errorf("attention section printed without the field:\n%s", buf.String())
+	renderWhoami(&buf, map[string]any{"attention": map[string]any{"refused_keys": 0.0}})
+	if !strings.Contains(buf.String(), "runs failed (24h)         ?  aaasp runs list") {
+		t.Errorf("missing count not shown as ?:\n%s", buf.String())
 	}
 }

@@ -38,7 +38,7 @@ aaasp <command> [subcommand] [flags]
 
 Commands:
   register                            Create a new account
-  whoami                              Show current account info
+  whoami                              Show account info and the attention counts
 
   deployments list                    List deployments (READY column + why any can't run)
   deployments create <agent_def_id>   Create a deployment

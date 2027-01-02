@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sort"
 	"strconv"
+	"strings"
 
 	"github.com/maco144/aaasp-cli/internal/output"
 )
@@ -49,13 +51,37 @@ func renderWhoami(w io.Writer, account map[string]any) {
 		return
 	}
 	fmt.Fprintln(w, "\nAttention (all 0 means nothing to do):")
-	rows := make([][2]string, 0, len(attentionRows))
+	counts := make([][2]string, 0, len(attention))
+	commands := make([]string, 0, len(attention))
+	known := map[string]bool{}
 	for _, r := range attentionRows {
+		known[r.key] = true
 		n := plainNumber(attention[r.key])
 		if n == "" {
 			n = "?"
 		}
-		rows = append(rows, [2]string{r.label, fmt.Sprintf("%-4s %s", n, r.command)})
+		counts = append(counts, [2]string{r.label, n})
+		commands = append(commands, r.command)
+	}
+	// A count this CLI does not know yet still shows, under its API name.
+	var extra []string
+	for k := range attention {
+		if !known[k] {
+			extra = append(extra, k)
+		}
+	}
+	sort.Strings(extra)
+	for _, k := range extra {
+		counts = append(counts, [2]string{k, plainNumber(attention[k])})
+		commands = append(commands, "")
+	}
+	width := 0
+	for _, c := range counts {
+		width = max(width, len(c[1]))
+	}
+	rows := make([][2]string, len(counts))
+	for i, c := range counts {
+		rows[i] = [2]string{c[0], strings.TrimRight(fmt.Sprintf("%-*s  %s", width, c[1], commands[i]), " ")}
 	}
 	output.KVTo(w, rows)
 }
