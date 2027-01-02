@@ -38,12 +38,15 @@ var attentionRows = []struct{ key, label, command string }{
 }
 
 func renderWhoami(w io.Writer, account map[string]any) {
-	output.KVTo(w, [][2]string{
+	info := [][2]string{
 		{"email", str(account["email"])},
 		{"plan", str(account["plan"])},
-		{"credits", plainNumber(account["credit_balance"])},
-		{"active", fmt.Sprintf("%v", account["active"])},
-	})
+	}
+	// An account without a balance gets no credits row rather than an empty one.
+	if credits := plain(account["credit_balance"]); credits != "" {
+		info = append(info, [2]string{"credits", credits})
+	}
+	output.KVTo(w, append(info, [2]string{"active", plain(account["active"])}))
 
 	// Servers that predate the field send none: print nothing rather than zeros.
 	attention, ok := account["attention"].(map[string]any)
@@ -56,7 +59,7 @@ func renderWhoami(w io.Writer, account map[string]any) {
 	known := map[string]bool{}
 	for _, r := range attentionRows {
 		known[r.key] = true
-		n := plainNumber(attention[r.key])
+		n := plain(attention[r.key])
 		if n == "" {
 			n = "?"
 		}
@@ -72,7 +75,7 @@ func renderWhoami(w io.Writer, account map[string]any) {
 	}
 	sort.Strings(extra)
 	for _, k := range extra {
-		counts = append(counts, [2]string{k, plainNumber(attention[k])})
+		counts = append(counts, [2]string{k, plain(attention[k])})
 		commands = append(commands, "")
 	}
 	width := 0
@@ -86,9 +89,9 @@ func renderWhoami(w io.Writer, account map[string]any) {
 	output.KVTo(w, rows)
 }
 
-// plainNumber prints a JSON number in full: %v on a float64 gives
-// 1.5e+06 for 1500000. A missing number is empty.
-func plainNumber(v any) string {
+// plain prints a JSON value, a number in full: %v on a float64 gives
+// 1.5e+06 for 1500000. A missing value is empty, not <nil>.
+func plain(v any) string {
 	if v == nil {
 		return ""
 	}
